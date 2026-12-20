@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KiotPOS F&B — Quản Lý Quán & Gọi Món QR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (Chuẩn KiotViet F&B - Siêu nhẹ, sắc nét)
+       ========================================================================== */
+    :root {
+      --primary: #0066da;
+      --primary-bright: #0070f4;
+      --primary-hover: #0052b3;
+      --primary-light: #ebf4ff;
+      --bg-body: #f0f4f8;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --warning: #f59e0b;
+      --warning-bg: #fffbeb;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --nav-h: 58px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    img { max-width: 100%; display: block; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+
+    /* ==========================================================================
+       2. TOPBAR NAVIGATION
+       ========================================================================== */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      height: var(--nav-h);
+      background: linear-gradient(90deg, var(--primary), var(--primary-bright));
+      color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; gap: 12px;
+      box-shadow: 0 2px 10px rgba(0, 102, 218, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: rgba(255,255,255,0.2); display: grid; place-items: center;
+    }
+    .nav-tabs { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 6px;
+      color: rgba(255,255,255,0.88);
+      padding: 8px 12px; border-radius: var(--radius-sm);
+      font-weight: 500; white-space: nowrap; transition: 0.16s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+    .nav-btn.active { background: #fff; color: var(--primary); font-weight: 600; box-shadow: var(--shadow-sm); }
+    .nav-badge {
+      background: var(--danger); color: #fff; font-size: 11px; font-weight: 700;
+      padding: 1px 6px; border-radius: 99px; min-width: 18px; text-align: center;
+    }
+    .mode-pill {
+      font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px;
+      background: rgba(255,255,255,0.18); color: #fff;
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .mode-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+    .mode-dot.api { background: #facc15; }
+
+    /* ==========================================================================
+       3. COMMON COMPONENTS
+       ========================================================================== */
+    .view { display: none; padding: 16px; max-width: 1480px; margin: 0 auto; }
+    .view.active { display: block; }
+    .card {
+      background: var(--bg-card); border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: var(--radius-sm);
+      font-weight: 600; transition: 0.15s; white-space: nowrap;
+      position: relative;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text-main); border: 1px solid var(--border); }
+    .btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-ghost { color: var(--text-muted); padding: 6px 10px; border-radius: 6px; }
+    .btn-ghost:hover { background: #f1f5f9; color: var(--text-main); }
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; }
+
+    /* Nút chọn file native phủ trực tiếp - KHÔNG BAO GIỜ bị chặn bởi iframe/browser */
+    .file-btn-label {
+      position: relative; overflow: hidden; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .file-input-overlay {
+      position: absolute; inset: 0; opacity: 0;
+      width: 100%; height: 100%; cursor: pointer; font-size: 0;
+    }
+
+    .input, .select {
+      width: 100%; padding: 9px 12px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: #fff; color: var(--text-main); outline: none; transition: 0.15s;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,102,218,0.12); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600;
+    }
+    .badge-blue { background: var(--primary-light); color: var(--primary); }
+    .badge-green { background: var(--success-bg); color: #059669; }
+    .badge-orange { background: var(--warning-bg); color: #d97706; }
+    .badge-red { background: var(--danger-bg); color: #dc2626; }
+    .badge-gray { background: #f1f5f9; color: var(--text-muted); }
+
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px; border-radius: 99px;
+      background: #fff; border: 1px solid var(--border);
+      color: var(--text-muted); font-weight: 500; font-size: 13px; transition: 0.15s;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+    .pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .seg-tabs { display: inline-flex; background: #e2e8f0; padding: 3px; border-radius: 10px; }
+    .seg-tab { padding: 7px 14px; border-radius: 8px; font-weight: 600; color: var(--text-muted); transition: 0.15s; }
+    .seg-tab.active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .section-title { font-size: 20px; font-weight: 700; }
+
+    /* ==========================================================================
+       4. MODULE 1: POS (THU NGÂN 2 CỘT)
+       ========================================================================== */
+    .pos-layout {
+      display: grid; grid-template-columns: 1fr 420px; gap: 16px;
+      height: calc(100vh - var(--nav-h) - 32px); min-height: 580px;
+    }
+    .pos-left, .pos-right {
+      display: flex; flex-direction: column;
+      background: var(--bg-card); border-radius: var(--radius);
+      border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .pos-left-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: #fafcff;
+    }
+    .pos-subbar { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .pos-scroll { flex: 1; overflow-y: auto; padding: 14px 16px; }
+
+    .table-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; }
+    .table-card {
+      border: 1.5px solid var(--border); border-radius: var(--radius);
+      padding: 12px; background: #fff; cursor: pointer; transition: 0.15s;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 110px;
+    }
+    .table-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .table-card.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,102,218,0.18); }
+    .table-card.busy { background: #f0f7ff; border-color: #93c5fd; }
+    .table-card.kitchen { background: #fffbeb; border-color: #fcd34d; }
+    .table-name { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .table-area { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .table-meta { margin-top: 10px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; }
+    .table-total { font-weight: 700; color: var(--primary); font-size: 13.5px; }
+    .table-timer { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .menu-card {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; background: #fff; cursor: pointer; transition: 0.15s;
+      display: flex; flex-direction: column;
+    }
+    .menu-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .menu-card.soldout { opacity: 0.55; cursor: not-allowed; }
+    .menu-img-wrap { height: 106px; background: #f1f5f9; position: relative; overflow: hidden; }
+    .menu-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .menu-soldout-tag {
+      position: absolute; inset: 0; background: rgba(15,23,42,0.58); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 12px;
+    }
+    .menu-body { padding: 9px 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .menu-title { font-weight: 600; font-size: 13.5px; margin-bottom: 4px; }
+    .menu-price { font-weight: 700; color: var(--primary); font-size: 13.5px; }
+
+    .bill-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; background: #fafcff;
+    }
+    .bill-items { flex: 1; overflow-y: auto; padding: 10px 14px; }
+    .bill-empty {
+      height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--text-muted); text-align: center; gap: 8px; padding: 24px;
+    }
+    .bill-row { padding: 10px 0; border-bottom: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .bill-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .bill-item-name { font-weight: 600; flex: 1; }
+    .qty-ctrl { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border-radius: 8px; padding: 2px; }
+    .qty-btn {
+      width: 26px; height: 26px; border-radius: 6px; background: #fff; font-weight: 700;
+      display: grid; place-items: center; box-shadow: var(--shadow-sm);
+    }
+    .qty-btn:hover { background: var(--primary); color: #fff; }
+    .qty-val { min-width: 22px; text-align: center; font-weight: 600; }
+    .bill-note-input {
+      width: 100%; font-size: 12px; padding: 5px 8px;
+      border: 1px solid transparent; background: #f8fafc; border-radius: 6px; color: var(--text-muted);
+    }
+    .bill-note-input:focus { border-color: var(--primary); background: #fff; color: var(--text-main); outline: none; }
+    .bill-footer {
+      border-top: 1px solid var(--border); padding: 12px 16px; background: #fafcff;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .discount-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .sum-line { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 13px; }
+    .sum-total { display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; color: var(--primary); padding-top: 4px; }
+    .bill-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .bill-actions .btn-pay { grid-column: 1 / -1; padding: 12px; font-size: 15px; }
+
+    /* ==========================================================================
+       5. MODULE 2: KDS (MÀN HÌNH BẾP)
+       ========================================================================== */
+    .kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+    .kds-card {
+      background: #fff; border-radius: var(--radius); border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column;
+      border-top: 4px solid var(--primary);
+    }
+    .kds-card.cooking { border-top-color: var(--warning); }
+    .kds-card.done { border-top-color: var(--success); opacity: 0.85; }
+    .kds-card.overdue { border-top-color: var(--danger); }
+    .kds-head {
+      padding: 12px 14px; background: #f8fafc; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .kds-timer {
+      font-weight: 700; font-variant-numeric: tabular-nums;
+      padding: 4px 9px; border-radius: 99px; font-size: 12.5px;
+      background: var(--primary-light); color: var(--primary);
+    }
+    .kds-timer.warn { background: var(--warning-bg); color: #d97706; }
+    .kds-timer.danger { background: var(--danger-bg); color: #dc2626; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .kds-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .kds-item { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px dashed #f1f5f9; }
+    .kds-note { font-size: 12px; color: #d97706; font-style: italic; }
+    .kds-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+
+    /* ==========================================================================
+       6. MODULE 3: THỰC ĐƠN & BỘ CHỌN ẢNH 5 PHƯƠNG THỨC
+       ========================================================================== */
+    .cat-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px; padding: 12px 14px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table.data-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    table.data-table th, table.data-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    table.data-table th { background: #f8fafc; font-weight: 600; color: var(--text-muted); font-size: 12px; text-transform: uppercase; }
+    .thumb {
+      width: 52px; height: 52px; border-radius: 10px; object-fit: cover;
+      border: 1px solid var(--border); cursor: pointer; transition: 0.15s;
+    }
+    .thumb:hover { transform: scale(1.06); border-color: var(--primary); }
+
+    /* Toggle Switch */
+    .switch { position: relative; display: inline-block; width: 42px; height: 24px; vertical-align: middle; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 99px; transition: 0.2s; }
+    .slider:before {
+      content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: var(--shadow-sm);
+    }
+    .switch input:checked + .slider { background: var(--success); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Khung ảnh 150x150 có kéo thả & click chọn file trực tiếp */
+    .photo-editor-grid { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+    .drop-preview-box {
+      width: 150px; height: 150px; border-radius: 12px;
+      border: 2px dashed #94a3b8; background: #f8fafc;
+      position: relative; overflow: hidden; flex-shrink: 0;
+      display: grid; place-items: center; cursor: pointer; transition: 0.16s;
+    }
+    .drop-preview-box.dragover { border-color: var(--primary); background: var(--primary-light); transform: scale(1.02); }
+    .drop-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+    .drop-overlay-hint {
+      position: absolute; inset: auto 0 0 0; background: rgba(15,23,42,0.7);
+      color: #fff; font-size: 11px; font-weight: 600; text-align: center; padding: 5px 4px;
+      pointer-events: none;
+    }
+    .photo-loading-overlay {
+      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.72);
+      color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; font-size: 11.5px; font-weight: 600; text-align: center; padding: 8px; z-index: 5;
+    }
+    .photo-loading-overlay.show { display: flex; }
+    .spinner {
+      width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .quick-icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .quick-icon-btn {
+      padding: 6px 4px; border: 1px solid var(--border); border-radius: 8px;
+      background: #fff; font-size: 11.5px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: 0.15s;
+    }
+    .quick-icon-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+    .cat-manage-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc;
+    }
+
+    /* ==========================================================================
+       7. MODULE 4: QR BÀN & GIAO DIỆN KHÁCH HÀNG
+       ========================================================================== */
+    .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .qr-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .qr-box {
+      width: 170px; height: 170px; padding: 8px; background: #fff;
+      border: 1px solid var(--border); border-radius: 10px; display: grid; place-items: center;
+    }
+    .qr-box img { width: 152px; height: 152px; object-fit: contain; }
+
+    #customer-shell { display: none; min-height: 100vh; background: var(--bg-body); padding-bottom: 84px; }
+    #customer-shell.active { display: block; }
+    .cust-header {
+      background: linear-gradient(135deg, var(--primary), #004eb0);
+      color: #fff; padding: 16px; position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow-md);
+    }
+    .cust-container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .cust-item {
+      background: #fff; border-radius: var(--radius); padding: 10px;
+      display: flex; gap: 12px; align-items: center; border: 1px solid var(--border); margin-bottom: 10px;
+    }
+    .cust-item img { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .cust-cart-bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 650px;
+      background: var(--primary); color: #fff; border-radius: 14px;
+      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 8px 24px rgba(0, 102, 218, 0.35); z-index: 60; cursor: pointer;
+    }
+
+    /* ==========================================================================
+       8. MODULE 5: BÁO CÁO & BIỂU ĐỒ
+       ========================================================================== */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card { padding: 16px; display: flex; align-items: center; gap: 14px; }
+    .kpi-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+    .kpi-label { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+    .kpi-val { font-size: 21px; font-weight: 700; margin-top: 2px; }
+    .dash-charts { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 190px; padding-top: 20px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 6px; }
+    .bar-fill {
+      width: 100%; max-width: 34px; background: linear-gradient(180deg, #3b82f6, var(--primary));
+      border-radius: 6px 6px 0 0; min-height: 4px;
+    }
+    .bar-val { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+    .bar-lbl { font-size: 11px; color: var(--text-muted); }
+
+    /* ==========================================================================
+       9. MODALS, TOASTS & IN PHIẾU K80 / STANDEE QR
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+      display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; width: 100%; max-width: 520px;
+      max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+      animation: modalIn 0.16s ease-out;
+    }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .modal-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px;
+    }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+
+    #toast-wrap {
+      position: fixed; top: 70px; right: 16px; z-index: 300;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 360px;
+    }
+    .toast {
+      background: #1e293b; color: #fff; padding: 11px 15px; border-radius: 10px;
+      box-shadow: var(--shadow-md); font-weight: 500; font-size: 13px;
+      pointer-events: auto; animation: slideIn 0.18s ease;
+    }
+    .toast.success { background: #059669; }
+    .toast.error { background: #dc2626; }
+    .toast.info { background: var(--primary); }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+
+    .receipt-k80 {
+      font-family: 'Courier New', Courier, monospace;
+      width: 300px; margin: 0 auto; padding: 12px;
+      border: 1px dashed #94a3b8; background: #fff; color: #000; font-size: 12.5px;
+    }
+    .receipt-k80 hr { border: none; border-top: 1px dashed #000; margin: 8px 0; }
+    .receipt-row { display: flex; justify-content: space-between; margin: 3px 0; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: fixed; inset: 0; border: none; width: 80mm; margin: 0 auto; padding: 6mm; }
+    }
+    @media (max-width: 960px) {
+      .pos-layout { grid-template-columns: 1fr; height: auto; }
+      .pos-left { max-height: 58vh; }
+      .dash-charts { grid-template-columns: 1fr; }
+      .brand span, .mode-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       GIAO DIỆN QUẢN TRỊ & THU NGÂN
+       ======================================================================== -->
+  <div id="admin-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <span id="nav-store-name">KiotPOS F&B</span>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-view="pos">Thu ngân</button>
+        <button class="nav-btn" data-view="kds">Màn hình Bếp <span class="nav-badge" id="kds-badge" style="display:none">0</span></button>
+        <button class="nav-btn" data-view="menu">Thực đơn</button>
+        <button class="nav-btn" data-view="qr">QR Bàn</button>
+        <button class="nav-btn" data-view="dashboard">Báo cáo</button>
+        <button class="nav-btn" data-view="settings">Cài đặt</button>
+      </nav>
+
+      <div class="mode-pill">
+        <span class="mode-dot" id="mode-dot"></span>
+        <span id="mode-text">Demo Local</span>
+      </div>
+    </header>
+
+    <!-- 1. THU NGÂN (POS) -->
+    <section id="view-pos" class="view active">
+      <div class="pos-layout">
+        <div class="pos-left">
+          <div class="pos-left-header">
+            <div class="seg-tabs">
+              <button class="seg-tab active" id="tab-tables-btn" onclick="switchPosLeft('tables')">Phòng bàn</button>
+              <button class="seg-tab" id="tab-menu-btn" onclick="switchPosLeft('menu')">Thực đơn</button>
+            </div>
+            <div style="flex:1; max-width:250px;">
+              <input type="text" id="pos-search" class="input" placeholder="Tìm nhanh món..." oninput="renderPosLeft()" style="padding:7px 12px; display:none;" />
+            </div>
+          </div>
+          <div class="pos-subbar"><div class="pills" id="pos-filter-pills"></div></div>
+          <div class="pos-scroll" id="pos-left-content"></div>
+        </div>
+
+        <div class="pos-right">
+          <div class="bill-header">
+            <div>
+              <div style="font-weight:700; font-size:16px;" id="bill-table-title">Bàn 1</div>
+              <div style="font-size:12px; color:var(--text-muted);" id="bill-table-sub"></div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btn-transfer" onclick="openTransferModal()" disabled>Chuyển bàn</button>
+          </div>
+          <div class="bill-items" id="bill-items-list"></div>
+          <div class="bill-footer">
+            <div class="discount-row">
+              <span style="color:var(--text-muted); font-weight:500;">Giảm giá:</span>
+              <input type="number" id="bill-discount-val" class="input" style="width:90px; padding:5px 8px;" min="0" value="0" oninput="updateBillDiscount()" />
+              <select id="bill-discount-type" class="select" style="width:76px; padding:5px 8px;" onchange="updateBillDiscount()">
+                <option value="percent">%</option>
+                <option value="vnd">VNĐ</option>
+              </select>
+            </div>
+            <div>
+              <div class="sum-line"><span>Tạm tính</span><span id="bill-subtotal">0đ</span></div>
+              <div class="sum-line"><span>Giảm giá</span><span id="bill-discount-amt">0đ</span></div>
+              <div class="sum-total"><span>Khách cần trả</span><span id="bill-total">0đ</span></div>
+            </div>
+            <div class="bill-actions">
+              <button class="btn btn-warning" id="btn-send-kitchen" onclick="sendToKitchen()" disabled>Báo bếp</button>
+              <button class="btn btn-outline" id="btn-print-bill" onclick="openReceiptModal()" disabled>In tạm tính (K80)</button>
+              <button class="btn btn-primary btn-pay" id="btn-checkout" onclick="openPaymentModal()" disabled>Thanh toán</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MÀN HÌNH BẾP (KDS) -->
+    <section id="view-kds" class="view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Màn hình Bếp / Bar (KDS)</h2>
+          <p style="color:var(--text-muted); font-size:13px;">Tự động đếm thời gian chờ & cảnh báo đỏ khi quá 10 phút</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <div class="pills" id="kds-filter-pills">
+            <button class="pill active" onclick="setKdsFilter('active', this)">Đang xử lý</button>
+            <button class="pill" onclick="setKdsFilter('done', this)">Đã hoàn thành</button>
+          </div>
+          <button class="btn btn-outline btn-sm" id="btn-sound-toggle" onclick="toggleSound()">🔔 Chuông: BẬT</button>
+        </div>
+      </div>
+      <div class="kds-grid" id="kds-grid"></div>
+    </section>
+
+    <!-- 3. THỰC ĐƠN & DANH MỤC -->
+    <section id="view-menu" class="view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Quản lý Thực đơn & Danh mục</h2>
+          <p style="color:var(--text-muted); font-size:13px;">Bấm trực tiếp vào ảnh hoặc nút <strong>📷 Đổi ảnh</strong> để thay ảnh (hỗ trợ tải từ máy, kéo thả, Ctrl+V, dán link URL)</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="openCategoryModal()">⚙ Quản lý danh mục</button>
+          <button class="btn btn-primary" onclick="openMenuModal()">+ Thêm món mới</button>
+        </div>
+      </div>
+
+      <div class="card cat-bar">
+        <div class="pills" id="menu-cat-pills"></div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="menu-search" class="input" placeholder="Tìm món ăn..." oninput="renderMenuTable()" style="width:200px; padding:7px 10px;" />
+          <button class="btn btn-outline btn-sm" style="color:var(--primary); border-color:#bfdbfe;" onclick="openCategoryModal(true)">+ Thêm danh mục</button>
+        </div>
+      </div>
+
+      <div class="card table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ảnh món</th>
+              <th>Tên món</th>
+              <th>Danh mục</th>
+              <th>Giá bán</th>
+              <th>Trạng thái</th>
+              <th style="text-align:right;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="menu-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. QR BÀN & KHÁCH -->
+    <section id="view-qr" class="view">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Mã QR Gọi Món Tại Bàn</h2>
+          <p style="color:var(--text-muted); font-size:13px;">Tự động dùng link Render công khai khi mở file trên máy để điện thoại quét được ngay</p>
+        </div>
+        <button class="btn btn-primary" onclick="openCustomerPreview('Bàn 1')">📱 Mở thử giao diện Khách</button>
+      </div>
+
+      <div class="card" style="padding:12px 14px; margin-bottom:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span style="font-weight:600; font-size:13px; color:var(--text-muted);">Link web công khai tạo QR:</span>
+        <input type="url" id="qr-public-url-input" class="input" style="flex:1; min-width:240px; padding:7px 10px;" />
+        <button class="btn btn-primary btn-sm" onclick="updatePublicUrlFromQrTab()">Cập nhật QR</button>
+      </div>
+
+      <div class="qr-grid" id="qr-grid"></div>
+    </section>
+
+    <!-- 5. BÁO CÁO -->
+    <section id="view-dashboard" class="view">
+      <div class="section-head"><h2 class="section-title">Báo cáo doanh thu hôm nay</h2></div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="dash-charts">
+        <div class="card" style="padding:16px;">
+          <h3 style="font-size:15px; margin-bottom:8px;">Doanh thu theo khung giờ</h3>
+          <div class="bar-chart" id="hourly-chart"></div>
+        </div>
+        <div class="card" style="padding:16px;">
+          <h3 style="font-size:15px; margin-bottom:12px;">Top món bán chạy</h3>
+          <div id="top-items-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:16px;">
+        <div style="margin-bottom:12px;">
+          <div class="seg-tabs">
+            <button class="seg-tab active" id="tab-hist-paid" onclick="switchHistoryTab('paid')">Lịch sử hóa đơn</button>
+            <button class="seg-tab" id="tab-hist-trash" onclick="switchHistoryTab('trash')">Thùng rác (Đơn đã xóa mềm)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Mã đơn</th><th>Bàn</th><th>Thời gian</th><th>Chi tiết món</th><th>Tổng tiền</th><th style="text-align:right;">Thao tác</th></tr>
+            </thead>
+            <tbody id="history-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CÀI ĐẶT -->
+    <section id="view-settings" class="view">
+      <div class="section-head"><h2 class="section-title">Cài đặt Quán & Kết nối Backend SaaS</h2></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
+        <div class="card" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+          <h3 style="font-size:15px;">Thông tin Quán & VietQR</h3>
+          <div class="form-group"><label>Tên quán</label><input type="text" id="set-store-name" class="input" /></div>
+          <div class="form-group"><label>Mã quán (restaurantId)</label><input type="text" id="set-restaurant-id" class="input" /></div>
+          <div class="form-group">
+            <label>Ngân hàng nhận chuyển khoản (VietQR)</label>
+            <select id="set-bank-id" class="select">
+              <option value="MB">MB Bank (Quân Đội)</option>
+              <option value="VCB">Vietcombank</option>
+              <option value="TCB">Techcombank</option>
+              <option value="ACB">ACB</option>
+              <option value="BIDV">BIDV</option>
+              <option value="ICB">VietinBank</option>
+              <option value="TPB">TPBank</option>
+              <option value="VPB">VPBank</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Số tài khoản</label><input type="text" id="set-bank-acc" class="input" /></div>
+          <div class="form-group"><label>Tên chủ tài khoản (không dấu)</label><input type="text" id="set-bank-owner" class="input" /></div>
+          <button class="btn btn-primary" onclick="saveSettings()">Lưu thông tin quán</button>
+        </div>
+
+        <div class="card" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+          <h3 style="font-size:15px;">Chế độ Dữ liệu & Server Render</h3>
+          <div class="form-group">
+            <label>Chế độ hoạt động</label>
+            <select id="set-data-mode" class="select">
+              <option value="demo">Chế độ Demo (Lưu trình duyệt)</option>
+              <option value="api">Chế độ Backend API (Render + MongoDB)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>URL Frontend công khai (tạo mã QR)</label><input type="url" id="set-frontend-url" class="input" /></div>
+          <div class="form-group"><label>URL Backend API</label><input type="url" id="set-api-url" class="input" /></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="saveSettings()">Áp dụng cấu hình</button>
+            <button class="btn btn-outline" onclick="testServerConnection()">Kiểm tra kết nối Server</button>
+          </div>
+          <div id="server-status-box" style="font-size:13px; padding:10px; border-radius:8px; background:#f8fafc; color:var(--text-muted);">
+            Trạng thái: Chưa kiểm tra.
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border);" />
+          <button class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;" onclick="resetDemoData()">Đặt lại dữ liệu mẫu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================================
+       GIAO DIỆN KHÁCH HÀNG (MOBILE QR ORDER)
+       ======================================================================== -->
+  <div id="customer-shell">
+    <div class="cust-header">
+      <div style="max-width:680px; margin:0 auto; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-weight:700; font-size:17px;" id="cust-store-name">KiotPOS F&B</div>
+          <div style="font-size:12.5px; opacity:0.92;">Đang gọi món tại: <strong id="cust-table-name">Bàn 1</strong></div>
+        </div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff;" onclick="exitCustomerPreview()">← Về Quản trị</button>
+      </div>
+    </div>
+    <div class="cust-container">
+      <input type="text" id="cust-search" class="input" placeholder="🔍 Tìm món bạn thích..." oninput="renderCustomerMenu()" style="margin-bottom:10px;" />
+      <div class="pills" id="cust-cat-pills" style="margin-bottom:14px;"></div>
+      <div id="cust-menu-list"></div>
+    </div>
+    <div class="cust-cart-bar" id="cust-cart-bar" style="display:none;" onclick="openCustomerCartModal()">
+      <div><span class="badge" style="background:#fff; color:var(--primary); margin-right:6px;" id="cust-cart-count">0</span><strong>Xem giỏ hàng</strong></div>
+      <div style="font-weight:700; font-size:16px;" id="cust-cart-total">0đ</div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODALS (KHÔNG DÙNG ALERT / CONFIRM)
+       ======================================================================== -->
+
+  <!-- 1. MODAL ĐỔI ẢNH NHANH CHUYÊN DỤNG (5 PHƯƠNG THỨC) -->
+  <div class="modal-backdrop" id="modal-quick-photo">
+    <div class="modal">
+      <div class="modal-head">
+        <span>📷 Đổi ảnh món: <span id="qp-item-name" style="color:var(--primary);"></span></span>
+        <button class="btn-ghost" onclick="closeModal('modal-quick-photo')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="photo-editor-grid">
+          <!-- Khung xem trước 150x150 vừa kéo thả vừa bấm chọn file trực tiếp -->
+          <label class="drop-preview-box" id="qp-drop-zone" title="Bấm chọn ảnh hoặc kéo thả ảnh vào đây">
+            <img id="qp-preview" alt="Xem trước ảnh" />
+            <div class="photo-loading-overlay" id="qp-loading"><div class="spinner"></div><span>Đang xử lý...</span></div>
+            <div class="drop-overlay-hint">Bấm hoặc kéo ảnh vào</div>
+            <input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" class="file-input-overlay" onchange="handleNativeFileSelect(event, 'qp')" />
+          </label>
+
+          <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <label class="btn btn-primary btn-sm file-btn-label">
+                📁 Chọn ảnh từ máy
+                <input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" class="file-input-overlay" onchange="handleNativeFileSelect(event, 'qp')" />
+              </label>
+              <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="clearDraftImage('qp')">Xóa ảnh</button>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); background:#f8fafc; padding:6px 8px; border-radius:6px;">
+              💡 Hỗ trợ <strong>JPG, PNG, WebP, HEIC/HEIF (iPhone)</strong>. Có thể kéo thả hoặc bấm <strong>Ctrl+V</strong> để dán ảnh!
+            </div>
+            <div id="qp-size-badge" style="font-size:12px; font-weight:600; color:var(--success); display:none;"></div>
+            <div style="display:flex; gap:6px;">
+              <input type="url" id="qp-url-input" class="input" placeholder="Hoặc dán link ảnh https://..." style="padding:6px 10px; font-size:12.5px;" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="applyUrlImage('qp')">Áp dụng</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Hoặc chọn nhanh icon món ăn có sẵn:</div>
+          <div class="quick-icon-grid" id="qp-quick-icons"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('modal-quick-photo')">Hủy</button>
+        <button class="btn btn-primary" id="btn-save-qp" onclick="saveQuickPhoto()">✓ Lưu ảnh mới</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL THÊM / SỬA MÓN ĂN -->
+  <div class="modal-backdrop" id="modal-menu">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modal-menu-title">Thêm món mới</span>
+        <button class="btn-ghost" onclick="closeModal('modal-menu')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="m-id" />
+        <div class="form-group">
+          <label>Tên món ăn / đồ uống *</label>
+          <input type="text" id="m-name" class="input" placeholder="VD: Cà phê muối" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Giá bán (VNĐ) *</label>
+            <input type="number" id="m-price" class="input" min="0" step="1000" placeholder="29000" />
+          </div>
+          <div class="form-group">
+            <label style="display:flex; justify-content:space-between;">
+              <span>Danh mục</span>
+              <button type="button" style="color:var(--primary); font-size:12px; font-weight:600;" onclick="toggleQuickCat()">+ Thêm nhanh</button>
+            </label>
+            <select id="m-cat" class="select"></select>
+          </div>
+        </div>
+
+        <div id="quick-cat-box" style="display:none; gap:6px; align-items:center; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid var(--border);">
+          <input type="text" id="quick-cat-input" class="input" placeholder="Tên danh mục mới..." style="padding:6px 10px;" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveQuickCat()">Lưu</button>
+        </div>
+
+        <div class="form-group">
+          <label>Ảnh món ăn (Hỗ trợ JPG, PNG, WebP, HEIC/HEIF iPhone, kéo thả, Ctrl+V, dán link URL)</label>
+          <div class="photo-editor-grid">
+            <label class="drop-preview-box" id="m-drop-zone" title="Bấm chọn ảnh hoặc kéo thả ảnh vào đây">
+              <img id="m-preview" alt="Xem trước" />
+              <div class="photo-loading-overlay" id="m-loading"><div class="spinner"></div><span>Đang xử lý...</span></div>
+              <div class="drop-overlay-hint">Bấm / Kéo ảnh</div>
+              <input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" class="file-input-overlay" onchange="handleNativeFileSelect(event, 'm')" />
+            </label>
+            <div style="flex:1; min-width:210px; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <label class="btn btn-primary btn-sm file-btn-label">
+                  📁 Chọn ảnh từ máy
+                  <input type="file" accept="image/*,.heic,.heif,image/heic,image/heif" class="file-input-overlay" onchange="handleNativeFileSelect(event, 'm')" />
+                </label>
+                <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="clearDraftImage('m')">Xóa ảnh</button>
+              </div>
+              <div id="m-size-badge" style="font-size:12px; font-weight:600; color:var(--success); display:none;"></div>
+              <div style="display:flex; gap:6px;">
+                <input type="url" id="m-url-input" class="input" placeholder="Hoặc dán link ảnh https://..." style="padding:6px 10px; font-size:12.5px;" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="applyUrlImage('m')">Áp dụng</button>
+              </div>
+            </div>
+          </div>
+          <div class="quick-icon-grid" id="m-quick-icons"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('modal-menu')">Hủy</button>
+        <button class="btn btn-primary" id="btn-save-menu" onclick="saveMenuItem()">✓ Lưu món</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MODAL THÊM / SỬA MÓN ĂN -->
+  <div class="modal-backdrop" id="modal-menu">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modal-menu-title">Thêm món mới</span>
+        <button class="btn-ghost" onclick="closeModal('modal-menu')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="m-id" />
+        <div class="form-group">
+          <label>Tên món ăn / đồ uống *</label>
+          <input type="text" id="m-name" class="input" placeholder="VD: Cà phê muối" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Giá bán (VNĐ) *</label>
+            <input type="number" id="m-price" class="input" min="0" step="1000" placeholder="29000" />
+          </div>
+          <div class="form-group">
+            <label style="display:flex; justify-content:space-between;">
+              <span>Danh mục</span>
+              <button type="button" style="color:var(--primary); font-size:12px; font-weight:600;" onclick="toggleQuickCat()">+ Thêm nhanh</button>
+            </label>
+            <select id="m-cat" class="select"></select>
+          </div>
+        </div>
+
+        <div id="quick-cat-box" style="display:none; gap:6px; align-items:center; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid var(--border);">
+          <input type="text" id="quick-cat-input" class="input" placeholder="Tên danh mục mới..." style="padding:6px 10px;" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveQuickCat()">Lưu</button>
+        </div>
+
+        <div class="form-group">
+          <label>Ảnh món ăn (Hỗ trợ chọn từ máy, kéo thả, Ctrl+V, dán link URL)</label>
+          <div class="photo-editor-grid">
+            <label class="drop-preview-box" id="m-drop-zone" title="Bấm chọn ảnh hoặc kéo thả ảnh vào đây">
+              <img id="m-preview" alt="Xem trước" />
+              <div class="drop-overlay-hint">Bấm / Kéo ảnh</div>
+              <input type="file" accept="image/*" class="file-input-overlay" onchange="handleNativeFileSelect(event, 'm')" />
+            </label>
+            <div style="flex:1; min-width:210px; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <label class="btn btn-primary btn-sm file-btn-label">
+                  📁 Chọn ảnh từ máy
+                  <input type="file" accept="image/*" class="file-input-overlay" onchange="handleNativeFileSelect(event, 'm')" />
+                </label>
+                <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="clearDraftImage('m')">Xóa ảnh</button>
+              </div>
+              <div id="m-size-badge" style="font-size:12px; font-weight:600; color:var(--success); display:none;"></div>
+              <div style="display:flex; gap:6px;">
+                <input type="url" id="m-url-input" class="input" placeholder="Hoặc dán link ảnh https://..." style="padding:6px 10px; font-size:12.5px;" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="applyUrlImage('m')">Áp dụng</button>
+              </div>
+            </div>
+          </div>
+          <div class="quick-icon-grid" id="m-quick-icons"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('modal-menu')">Hủy</button>
+        <button class="btn btn-primary" onclick="saveMenuItem()">✓ Lưu món</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL QUẢN LÝ DANH MỤC -->
+  <div class="modal-backdrop" id="modal-categories">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <span>⚙ Quản lý Danh mục món ăn</span>
+        <button class="btn-ghost" onclick="closeModal('modal-categories')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="new-cat-name" class="input" placeholder="Nhập tên danh mục mới..." />
+          <button class="btn btn-primary" onclick="addCategory()">+ Thêm</button>
+        </div>
+        <div id="cat-manage-list" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto;"></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('modal-categories')">Xong</button></div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL THANH TOÁN & VIETQR -->
+  <div class="modal-backdrop" id="modal-payment">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <span>Thanh toán — <span id="pay-table-name"></span></span>
+        <button class="btn-ghost" onclick="closeModal('modal-payment')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="text-align:center; padding:12px; background:var(--primary-light); border-radius:10px;">
+          <div style="font-size:12.5px; color:var(--text-muted);">Tổng tiền khách cần trả</div>
+          <div style="font-size:26px; font-weight:700; color:var(--primary);" id="pay-amount-display">0đ</div>
+        </div>
+        <div class="seg-tabs" style="width:100%; display:grid; grid-template-columns:1fr 1fr;">
+          <button class="seg-tab active" id="pay-tab-cash" onclick="switchPayMethod('cash')">💵 Tiền mặt</button>
+          <button class="seg-tab" id="pay-tab-qr" onclick="switchPayMethod('qr')">🏦 Chuyển khoản VietQR</button>
+        </div>
+        <div id="pay-cash-box">
+          <div class="form-group"><label>Tiền khách đưa (VNĐ)</label><input type="number" id="pay-cash-given" class="input" oninput="calcChange()" /></div>
+          <div class="pills" id="quick-cash-pills" style="margin:8px 0;"></div>
+          <div style="display:flex; justify-content:space-between; font-weight:700; font-size:15px;">
+            <span>Tiền thừa trả khách:</span><span id="pay-change-display" style="color:var(--success);">0đ</span>
+          </div>
+        </div>
+        <div id="pay-qr-box" style="display:none; text-align:center;">
+          <img id="vietqr-img" style="width:220px; height:220px; margin:0 auto 8px; border-radius:10px; border:1px solid var(--border); object-fit:contain;" alt="VietQR" />
+          <div id="vietqr-info" style="font-size:12.5px; color:var(--text-muted);"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('modal-payment')">Đóng</button>
+        <button class="btn btn-success" onclick="confirmPayment()">✓ Xác nhận thanh toán</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MODAL CHUYỂN BÀN -->
+  <div class="modal-backdrop" id="modal-transfer">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head"><span>Chuyển bàn</span><button class="btn-ghost" onclick="closeModal('modal-transfer')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>Chọn bàn trống muốn chuyển đến:</label><select id="transfer-target" class="select"></select></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('modal-transfer')">Hủy</button>
+        <button class="btn btn-primary" onclick="confirmTransfer()">Chuyển ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MODAL IN BILL K80 / STANDEE QR -->
+  <div class="modal-backdrop" id="modal-receipt">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head"><span id="receipt-modal-title">Phiếu in nhiệt K80</span><button class="btn-ghost" onclick="closeModal('modal-receipt')">✕</button></div>
+      <div class="modal-body"><div id="print-area" class="receipt-k80"></div></div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('modal-receipt')">Đóng</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ In ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. MODAL GIỎ HÀNG KHÁCH -->
+  <div class="modal-backdrop" id="modal-cust-cart">
+    <div class="modal">
+      <div class="modal-head"><span>Giỏ hàng của bạn</span><button class="btn-ghost" onclick="closeModal('modal-cust-cart')">✕</button></div>
+      <div class="modal-body" id="cust-cart-items"></div>
+      <div class="modal-foot" style="justify-content:space-between; align-items:center;">
+        <div><div style="font-size:12px; color:var(--text-muted);">Tổng cộng</div><div style="font-weight:700; font-size:17px; color:var(--primary);" id="cust-modal-total">0đ</div></div>
+        <button class="btn btn-primary" onclick="submitCustomerOrder()">🚀 Gửi gọi món</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-wrap"></div>
+
+  <script>
+    /* ==========================================================================
+       1. DỮ LIỆU MẪU & TRẠNG THÁI ỨNG DỤNG
+       ========================================================================== */
+    const STORAGE_KEY = 'kiotpos_fb_v2_state';
+    const DEFAULT_CATEGORIES = ['Cà phê', 'Trà & Trà sữa', 'Đồ ăn', 'Ăn vặt'];
+
+    function makeFoodSvg(emoji, bg1, bg2) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="220" viewBox="0 0 300 220">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <rect width="300" height="220" fill="url(#g)"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="86">${emoji}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    const QUICK_ICONS = [
+      { label: 'Cà phê', emoji: '☕', c1: '#fde68a', c2: '#d97706' },
+      { label: 'Trà sữa', emoji: '🧋', c1: '#fed7aa', c2: '#9a3412' },
+      { label: 'Trà chanh', emoji: '🍋', c1: '#fef08a', c2: '#65a30d' },
+      { label: 'Sinh tố', emoji: '🍓', c1: '#fecdd3', c2: '#e11d48' },
+      { label: 'Phở/Mì', emoji: '🍜', c1: '#fca5a5', c2: '#dc2626' },
+      { label: 'Cơm', emoji: '🍛', c1: '#fde047', c2: '#ea580c' },
+      { label: 'Bánh mì', emoji: '🥖', c1: '#fef3c7', c2: '#b45309' },
+      { label: 'Ăn vặt', emoji: '🍟', c1: '#e0e7ff', c2: '#4f46e5' }
+    ];
+
+    const DEFAULT_TABLES = [
+      { id: 'Bàn 1', area: 'Tầng 1' }, { id: 'Bàn 2', area: 'Tầng 1' },
+      { id: 'Bàn 3', area: 'Tầng 1' }, { id: 'Bàn 4', area: 'Tầng 1' },
+      { id: 'Bàn 5', area: 'Tầng 2' }, { id: 'Bàn 6', area: 'Tầng 2' },
+      { id: 'Sân 1', area: 'Sân vườn' }, { id: 'Sân 2', area: 'Sân vườn' },
+      { id: 'Mang về 1', area: 'Mang về' }, { id: 'Mang về 2', area: 'Mang về' }
+    ];
+
+    const DEFAULT_MENU = [
+      { _id: 'm1', itemName: 'Cà phê muối', price: 32000, category: 'Cà phê', available: true, imageUrl: makeFoodSvg('☕', '#fde68a', '#d97706') },
+      { _id: 'm2', itemName: 'Bạc xỉu đá', price: 29000, category: 'Cà phê', available: true, imageUrl: makeFoodSvg('🥛', '#fef3c7', '#b45309') },
+      { _id: 'm3', itemName: 'Trà đào cam sả', price: 35000, category: 'Trà & Trà sữa', available: true, imageUrl: makeFoodSvg('🍑', '#fecaca', '#f97316') },
+      { _id: 'm4', itemName: 'Trà chanh giã tay', price: 25000, category: 'Trà & Trà sữa', available: true, imageUrl: makeFoodSvg('🍋', '#fef08a', '#65a30d') },
+      { _id: 'm5', itemName: 'Hướng dương vị dừa', price: 20000, category: 'Ăn vặt', available: true, imageUrl: makeFoodSvg('🌻', '#fef9c3', '#ca8a04') },
+      { _id: 'm6', itemName: 'Khoai tây chiên lắc phô mai', price: 35000, category: 'Ăn vặt', available: true, imageUrl: makeFoodSvg('🍟', '#fde047', '#ea580c') },
+      { _id: 'm7', itemName: 'Bánh mì chảo thập cẩm', price: 45000, category: 'Đồ ăn', available: true, imageUrl: makeFoodSvg('🍳', '#fed7aa', '#c2410c') },
+      { _id: 'm8', itemName: 'Mì trộn xúc xích', price: 39000, category: 'Đồ ăn', available: true, imageUrl: makeFoodSvg('🍜', '#fca5a5', '#dc2626') }
+    ];
+
+    function createInitialState() {
+      const now = Date.now();
+      return {
+        settings: {
+          storeName: 'KiotPOS Coffee & Tea',
+          restaurantId: 'quan_thanh_hoa_01',
+          dataMode: 'demo',
+          publicFrontendUrl: 'https://qr-order-frontend-do2j.onrender.com',
+          apiUrl: 'https://qr-order-backend-1.onrender.com',
+          bankId: 'MB',
+          bankAcc: '0987654321',
+          bankOwner: 'NGUYEN VAN PHAT'
+        },
+        categories: [...DEFAULT_CATEGORIES],
+        tables: DEFAULT_TABLES,
+        menu: DEFAULT_MENU,
+        orders: [
+          {
+            _id: 'ORD-101', tableId: 'Bàn 1', status: 'pending', paid: false, isDeleted: false,
+            createdAt: now - 3 * 60000, discountVal: 0, discountType: 'percent',
+            items: [
+              { itemId: 'm1', itemName: 'Cà phê muối', price: 32000, qty: 2, note: 'Ít ngọt' },
+              { itemId: 'm5', itemName: 'Hướng dương vị dừa', price: 20000, qty: 1, note: '' }
+            ]
+          },
+          {
+            _id: 'ORD-102', tableId: 'Bàn 3', status: 'cooking', paid: false, isDeleted: false,
+            createdAt: now - 11 * 60000, discountVal: 0, discountType: 'percent',
+            items: [
+              { itemId: 'm3', itemName: 'Trà đào cam sả', price: 35000, qty: 2, note: 'Ít đá' },
+              { itemId: 'm7', itemName: 'Bánh mì chảo thập cẩm', price: 45000, qty: 1, note: 'Không hành' }
+            ]
+          },
+          {
+            _id: 'ORD-099', tableId: 'Bàn 2', status: 'done', paid: true, isDeleted: false,
+            paymentMethod: 'cash', createdAt: now - 90 * 60000, paidAt: now - 65 * 60000,
+            discountVal: 0, discountType: 'percent',
+            items: [
+              { itemId: 'm4', itemName: 'Trà chanh giã tay', price: 25000, qty: 3, note: '' },
+              { itemId: 'm6', itemName: 'Khoai tây chiên lắc phô mai', price: 35000, qty: 1, note: '' }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let draftImageUrl = '';
+    let activePhotoModalPrefix = ''; // 'qp' | 'm' | ''
+    let quickPhotoItemId = '';
+
+    let ui = {
+      activeView: 'pos',
+      posLeftTab: 'tables',
+      areaFilter: 'Tất cả',
+      catFilter: 'Tất cả',
+      menuCatFilter: 'Tất cả',
+      selectedTable: 'Bàn 1',
+      kdsFilter: 'active',
+      historyTab: 'paid',
+      soundOn: true,
+      payMethod: 'cash',
+      custTable: 'Bàn 1',
+      custCat: 'Tất cả',
+      custCart: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.categories) || !parsed.categories.length) parsed.categories = [...DEFAULT_CATEGORIES];
+          if (!parsed.settings.publicFrontendUrl) parsed.settings.publicFrontendUrl = 'https://qr-order-frontend-do2j.onrender.com';
+          return parsed;
+        }
+      } catch (e) {}
+      return createInitialState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (e) {
+        showToast('Bộ nhớ trình duyệt đã đầy! Hãy xóa bớt ảnh lớn hoặc chuyển sang chế độ Backend API.', 'error');
+        return false;
+      }
+    }
+
+    /* ==========================================================================
+       2. TIỆN ÍCH CHUNG, TOAST & CHUÔNG BẾP
+       ========================================================================== */
+    const fmtMoney = n => Math.round(n || 0).toLocaleString('vi-VN') + 'đ';
+    function fmtDuration(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+    function calcOrderTotals(order) {
+      if (!order) return { sub: 0, disc: 0, total: 0 };
+      const sub = order.items.reduce((s, i) => s + i.price * i.qty, 0);
+      const disc = order.discountType === 'percent'
+        ? Math.round(sub * (Math.min(order.discountVal || 0, 100) / 100))
+        : Math.min(order.discountVal || 0, sub);
+      return { sub, disc, total: Math.max(0, sub - disc) };
+    }
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+    function playBell() {
+      if (!ui.soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'modal-quick-photo' || id === 'modal-menu') activePhotoModalPrefix = '';
+    }
+
+    /* ==========================================================================
+       3. HỆ THỐNG XỬ LÝ ẢNH 5 PHƯƠNG THỨC (SIÊU BỀN, KHÔNG BAO GIỜ LỖI)
+       ========================================================================== */
+    function renderQuickIcons(containerId, prefix) {
+      document.getElementById(containerId).innerHTML = QUICK_ICONS.map((ic, i) => `
+        <button type="button" class="quick-icon-btn" onclick="selectQuickIcon(${i}, '${prefix}')">
+          <span style="font-size:18px;">${ic.emoji}</span>
+          <span>${ic.label}</span>
+        </button>`).join('');
+    }
+
+    function setDraftPreview(prefix, imgUrl, badgeText = '') {
+      draftImageUrl = imgUrl;
+      const prev = document.getElementById(prefix + '-preview');
+      if (prev) prev.src = imgUrl;
+      const badge = document.getElementById(prefix + '-size-badge');
+      if (badge) {
+        if (badgeText) { badge.textContent = badgeText; badge.style.display = 'block'; }
+        else badge.style.display = 'none';
+      }
+    }
+
+    function selectQuickIcon(idx, prefix) {
+      const ic = QUICK_ICONS[idx];
+      const svgUrl = makeFoodSvg(ic.emoji, ic.c1, ic.c2);
+      setDraftPreview(prefix, svgUrl, `✓ Đã chọn icon "${ic.label}" (< 1 KB)`);
+    }
+
+    function clearDraftImage(prefix) {
+      const def = makeFoodSvg('🍽️', '#e0e7ff', '#6366f1');
+      setDraftPreview(prefix, def, 'Đã đặt về ảnh mặc định');
+      const urlInp = document.getElementById(prefix + '-url-input');
+      if (urlInp) urlInp.value = '';
+    }
+
+    // Kiểm tra định dạng HEIC/HEIF qua đuôi file, MIME type và 16 byte đầu ISO BMFF (ftyp)
+    async function isHeicFile(file) {
+      const name = (file.name || '').toLowerCase();
+      const type = (file.type || '').toLowerCase();
+      if (/\.(heic|heif)$/i.test(name) || /heic|heif/i.test(type)) return true;
+      try {
+        const buf = await file.slice(0, 16).arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const ascii = String.fromCharCode(...bytes);
+        if (ascii.includes('ftyp')) {
+          const brands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1', 'heif'];
+          if (brands.some(b => ascii.includes(b))) return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    // Tự động tải thư viện heic2any khi cần (có dự phòng 2 CDN)
+    let heic2AnyPromise = null;
+    function loadHeic2Any() {
+      if (typeof window.heic2any === 'function') return Promise.resolve(window.heic2any);
+      if (heic2AnyPromise) return heic2AnyPromise;
+      const cdns = [
+        'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+        'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js'
+      ];
+      heic2AnyPromise = new Promise((resolve, reject) => {
+        let idx = 0;
+        const tryLoad = () => {
+          if (idx >= cdns.length) {
+            heic2AnyPromise = null;
+            return reject(new Error('Không thể tải bộ giải mã HEIC'));
+          }
+          const s = document.createElement('script');
+          s.src = cdns[idx++];
+          s.async = true;
+          s.onload = () => typeof window.heic2any === 'function' ? resolve(window.heic2any) : tryLoad();
+          s.onerror = () => tryLoad();
+          document.head.appendChild(s);
+        };
+        tryLoad();
+      });
+      return heic2AnyPromise;
+    }
+
+    // Bật/tắt trạng thái đang chuyển đổi ảnh & khóa tạm nút Lưu
+    function setPhotoLoading(prefix, isLoading, statusText = '') {
+      const overlay = document.getElementById(prefix + '-loading');
+      if (overlay) overlay.classList.toggle('show', isLoading);
+      const saveBtn = document.getElementById(prefix === 'qp' ? 'btn-save-qp' : 'btn-save-menu');
+      if (saveBtn) saveBtn.disabled = isLoading;
+      if (statusText) {
+        const badge = document.getElementById(prefix + '-size-badge');
+        if (badge) {
+          badge.textContent = statusText;
+          badge.style.color = isLoading ? 'var(--primary)' : 'var(--success)';
+          badge.style.display = 'block';
+        }
+      }
+    }
+
+    // Giải mã và nén ảnh qua Canvas (tối đa 400x400, giảm dần chất lượng để giữ dưới ~35KB)
+    function compressBlobToDataUrl(blob, maxDim = 400, targetKb = 35) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('READ_ERROR'));
+        reader.onload = ev => {
+          const rawDataUrl = ev.target.result;
+          const img = new Image();
+          img.onerror = () => reject(new Error('DECODE_ERROR'));
+          img.onload = () => {
+            try {
+              let w = img.width, h = img.height;
+              if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+              let quality = 0.82;
+              let dataUrl = canvas.toDataURL('image/jpeg', quality);
+              let kb = Math.max(1, Math.round((dataUrl.length * 3 / 4) / 1024));
+              while (kb > targetKb && quality > 0.35) {
+                quality -= 0.1;
+                dataUrl = canvas.toDataURL('image/jpeg', quality);
+                kb = Math.max(1, Math.round((dataUrl.length * 3 / 4) / 1024));
+              }
+              resolve({ dataUrl, kb, w, h });
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.src = rawDataUrl;
+        };
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // Xử lý file ảnh từ máy, kéo-thả hoặc Ctrl+V (Hỗ trợ đầy đủ HEIC/HEIF)
+    async function processImageFile(file, prefix) {
+      if (!file) return;
+      const isHeic = await isHeicFile(file);
+
+      try {
+        // Thử giải mã trực tiếp bằng trình duyệt (nhanh trên Safari/iOS và với JPG/PNG/WebP/SVG)
+        const res = await compressBlobToDataUrl(file);
+        const label = isHeic
+          ? `✅ Đã chuyển từ HEIC & nén còn ${res.kb} KB (${res.w}×${res.h}px)`
+          : `✅ Đã nén: ${res.kb} KB (${res.w}×${res.h}px)`;
+        setDraftPreview(prefix, res.dataUrl, label);
+        const badge = document.getElementById(prefix + '-size-badge');
+        if (badge) badge.style.color = 'var(--success)';
+      } catch (nativeErr) {
+        if (!isHeic) {
+          return showToast('Định dạng ảnh không hợp lệ. Hãy chọn JPG, PNG, WebP, HEIC hoặc bấm Ctrl+V dán ảnh!', 'error');
+        }
+        // Fallback cho HEIC/HEIF trên Windows Chrome/Edge/Firefox bằng heic2any
+        setPhotoLoading(prefix, true, '⏳ Đang chuyển đổi ảnh HEIC/HEIF sang JPEG...');
+        try {
+          const converter = await loadHeic2Any();
+          const converted = await converter({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+          const jpegBlob = Array.isArray(converted) ? converted[0] : converted;
+          const res = await compressBlobToDataUrl(jpegBlob);
+          setDraftPreview(prefix, res.dataUrl, `✅ Đã chuyển từ HEIC & nén còn ${res.kb} KB (${res.w}×${res.h}px)`);
+          const badge = document.getElementById(prefix + '-size-badge');
+          if (badge) badge.style.color = 'var(--success)';
+          showToast('Đã chuyển đổi ảnh HEIC/HEIF thành công!', 'success');
+        } catch (heicErr) {
+          showToast('Không thể chuyển đổi ảnh HEIC khi mất mạng trên Windows. Hãy kết nối Internet hoặc mở ảnh và bấm Ctrl+V để dán!', 'error');
+          const badge = document.getElementById(prefix + '-size-badge');
+          if (badge) badge.style.display = 'none';
+        } finally {
+          setPhotoLoading(prefix, false);
+        }
+      }
+    }
+
+    function handleNativeFileSelect(e, prefix) {
+      const file = e.target.files && e.target.files[0];
+      if (file) processImageFile(file, prefix);
+      e.target.value = ''; // Luôn reset để chọn lại cùng 1 file vẫn kích hoạt change
+    }
+
+    function applyUrlImage(prefix) {
+      const url = (document.getElementById(prefix + '-url-input').value || '').trim();
+      if (!url || !/^https?:\/\//i.test(url)) {
+        return showToast('Vui lòng dán đường link ảnh bắt đầu bằng https:// hoặc http://', 'error');
+      }
+      const testImg = new Image();
+      testImg.onload = () => {
+        setDraftPreview(prefix, url, '✓ Đã tải ảnh từ đường link URL');
+        showToast('Đã áp dụng ảnh từ link URL!', 'success');
+      };
+      testImg.onerror = () => {
+        showToast('Không tải được ảnh từ đường link này. Hãy kiểm tra lại link!', 'error');
+      };
+      testImg.src = url;
+    }
+
+    // Gắn Drag & Drop cho cả 2 khung ảnh
+    function bindDropZone(zoneId, prefix) {
+      const zone = document.getElementById(zoneId);
+      ['dragenter', 'dragover'].forEach(evName => {
+        zone.addEventListener(evName, e => { e.preventDefault(); zone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(evName => {
+        zone.addEventListener(evName, e => { e.preventDefault(); zone.classList.remove('dragover'); });
+      });
+      zone.addEventListener('drop', e => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) processImageFile(file, prefix);
+      });
+    }
+
+    // Lắng nghe Ctrl+V toàn trang khi đang mở Modal Đổi ảnh hoặc Modal Thêm/Sửa món
+    window.addEventListener('paste', e => {
+      if (!activePhotoModalPrefix) return;
+      const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.indexOf('image') === 0) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            processImageFile(file, activePhotoModalPrefix);
+            showToast('Đã dán ảnh từ Clipboard!', 'success');
+            break;
+          }
+        }
+      }
+    });
+
+    // Mở Modal Đổi ảnh nhanh
+    function openQuickPhotoModal(itemId) {
+      const item = state.menu.find(m => m._id === itemId);
+      if (!item) return;
+      quickPhotoItemId = itemId;
+      activePhotoModalPrefix = 'qp';
+      document.getElementById('qp-item-name').textContent = item.itemName;
+      document.getElementById('qp-url-input').value = item.imageUrl && !item.imageUrl.startsWith('data:') ? item.imageUrl : '';
+      setDraftPreview('qp', item.imageUrl || makeFoodSvg('🍽️', '#e0e7ff', '#6366f1'), '');
+      renderQuickIcons('qp-quick-icons', 'qp');
+      openModal('modal-quick-photo');
+    }
+
+    async function saveQuickPhoto() {
+      const idx = state.menu.findIndex(m => m._id === quickPhotoItemId);
+      if (idx === -1) return;
+      state.menu[idx].imageUrl = draftImageUrl;
+      state.menu[idx].image = draftImageUrl;
+      if (!saveState()) return;
+      closeModal('modal-quick-photo');
+      renderAll();
+      if (document.getElementById('customer-shell').classList.contains('active')) renderCustomerMenu();
+      showToast(`Đã cập nhật ảnh cho "${state.menu[idx].itemName}"!`, 'success');
+      try { await apiRequest(`/api/menu/${state.menu[idx]._id}`, 'PUT', state.menu[idx]); } catch (e) {}
+    }
+
+    /* ==========================================================================
+       4. BACKEND API & ĐIỀU HƯỚNG
+       ========================================================================== */
+    async function apiRequest(endpoint, method = 'GET', body = null) {
+      if (state.settings.dataMode !== 'api') return null;
+      const base = state.settings.apiUrl.replace(/\/+$/, '');
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify({ ...body, restaurantId: state.settings.restaurantId });
+      const res = await fetch(`${base}${endpoint}`, opts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function syncFromBackend() {
+      if (state.settings.dataMode !== 'api') return;
+      try {
+        const rid = encodeURIComponent(state.settings.restaurantId);
+        const [menuData, orderData] = await Promise.all([
+          apiRequest(`/api/menu?restaurantId=${rid}`),
+          apiRequest(`/api/orders?restaurantId=${rid}`)
+        ]);
+        if (Array.isArray(menuData) && menuData.length) state.menu = menuData;
+        if (Array.isArray(orderData)) state.orders = orderData;
+        saveState();
+        renderAll();
+      } catch (e) {}
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.activeView = btn.dataset.view;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + ui.activeView));
+        renderAll();
+      });
+    });
+
+    function renderAll() {
+      document.getElementById('nav-store-name').textContent = state.settings.storeName;
+      document.getElementById('mode-text').textContent = state.settings.dataMode === 'api' ? 'Backend API' : 'Demo Local';
+      document.getElementById('mode-dot').className = 'mode-dot' + (state.settings.dataMode === 'api' ? ' api' : '');
+
+      const activeKds = state.orders.filter(o => !o.paid && !o.isDeleted && o.status !== 'done').length;
+      const badge = document.getElementById('kds-badge');
+      badge.textContent = activeKds;
+      badge.style.display = activeKds > 0 ? 'inline-block' : 'none';
+
+      renderPosLeft();
+      renderBill();
+      if (ui.activeView === 'kds') renderKds();
+      if (ui.activeView === 'menu') renderMenuTable();
+      if (ui.activeView === 'qr') renderQrGrid();
+      if (ui.activeView === 'dashboard') renderDashboard();
+      if (ui.activeView === 'settings') renderSettingsForm();
+    }
+
+    /* ==========================================================================
+       5. MODULE 1: THU NGÂN POS
+       ========================================================================== */
+    function getActiveOrderForTable(tableId) {
+      return state.orders.find(o => o.tableId === tableId && !o.paid && !o.isDeleted);
+    }
+    function switchPosLeft(tab) {
+      ui.posLeftTab = tab;
+      document.getElementById('tab-tables-btn').classList.toggle('active', tab === 'tables');
+      document.getElementById('tab-menu-btn').classList.toggle('active', tab === 'menu');
+      document.getElementById('pos-search').style.display = tab === 'menu' ? 'block' : 'none';
+      renderPosLeft();
+    }
+    function renderPosLeft() {
+      const pillsWrap = document.getElementById('pos-filter-pills');
+      const content = document.getElementById('pos-left-content');
+      if (ui.posLeftTab === 'tables') {
+        const areas = ['Tất cả', 'Tầng 1', 'Tầng 2', 'Sân vườn', 'Mang về'];
+        pillsWrap.innerHTML = areas.map(a =>
+          `<button class="pill ${ui.areaFilter === a ? 'active' : ''}" onclick="ui.areaFilter='${a}';renderPosLeft()">${a}</button>`
+        ).join('');
+        const filtered = state.tables.filter(t => ui.areaFilter === 'Tất cả' || t.area === ui.areaFilter);
+        content.innerHTML = `<div class="table-grid">${filtered.map(t => {
+          const ord = getActiveOrderForTable(t.id);
+          const tot = calcOrderTotals(ord).total;
+          let cls = 'table-card' + (ui.selectedTable === t.id ? ' selected' : '');
+          let badgeHtml = `<span class="badge badge-gray">Trống</span>`;
+          if (ord) {
+            cls += ord.status === 'done' ? ' busy' : ' kitchen';
+            badgeHtml = ord.status === 'done' ? `<span class="badge badge-blue">Phục vụ</span>` : `<span class="badge badge-orange">Chờ bếp</span>`;
+          }
+          return `<div class="${cls}" onclick="ui.selectedTable='${t.id}';renderPosLeft();renderBill()">
+            <div><div class="table-name"><span>${t.id}</span>${badgeHtml}</div><div class="table-area">${t.area}</div></div>
+            <div class="table-meta"><span class="table-total">${ord ? fmtMoney(tot) : '—'}</span>
+            <span class="table-timer" data-start="${ord ? ord.createdAt : ''}">${ord ? fmtDuration(Date.now() - ord.createdAt) : ''}</span></div>
+          </div>`;
+        }).join('')}</div>`;
+      } else {
+        const cats = ['Tất cả', ...state.categories];
+        pillsWrap.innerHTML = cats.map(c =>
+          `<button class="pill ${ui.catFilter === c ? 'active' : ''}" onclick="ui.catFilter='${c}';renderPosLeft()">${c}</button>`
+        ).join('');
+        const q = (document.getElementById('pos-search').value || '').toLowerCase().trim();
+        const items = state.menu.filter(m => (ui.catFilter === 'Tất cả' || m.category === ui.catFilter) && m.itemName.toLowerCase().includes(q));
+        content.innerHTML = `<div class="menu-grid">${items.map(m => `
+          <div class="menu-card ${m.available ? '' : 'soldout'}" onclick="${m.available ? `addItemToTable('${m._id}')` : ''}">
+            <div class="menu-img-wrap"><img src="${m.imageUrl}" alt="${m.itemName}" />${m.available ? '' : '<div class="menu-soldout-tag">HẾT MÓN</div>'}</div>
+            <div class="menu-body"><div class="menu-title">${m.itemName}</div><div class="menu-price">${fmtMoney(m.price)}</div></div>
+          </div>`).join('')}</div>`;
+      }
+    }
+
+    function addItemToTable(itemId) {
+      const item = state.menu.find(m => m._id === itemId);
+      if (!item || !item.available) return;
+      let ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) {
+        ord = { _id: 'ORD-' + Math.floor(100 + Math.random() * 900), tableId: ui.selectedTable, status: 'pending', paid: false, isDeleted: false, createdAt: Date.now(), discountVal: 0, discountType: 'percent', items: [] };
+        state.orders.unshift(ord);
+      }
+      const ex = ord.items.find(i => i.itemId === item._id);
+      if (ex) ex.qty += 1;
+      else ord.items.push({ itemId: item._id, itemName: item.itemName, price: item.price, qty: 1, note: '' });
+      saveState(); renderAll();
+    }
+
+    function renderBill() {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      document.getElementById('bill-table-title').textContent = ui.selectedTable || 'Chưa chọn bàn';
+      document.getElementById('bill-table-sub').textContent = ord ? `Mã đơn: ${ord._id} • ${ord.items.reduce((s,i)=>s+i.qty,0)} món` : 'Bàn trống — Chọn món ở tab Thực đơn';
+      const hasItems = ord && ord.items.length > 0;
+      ['btn-transfer', 'btn-send-kitchen', 'btn-print-bill', 'btn-checkout'].forEach(id => document.getElementById(id).disabled = !hasItems);
+      const list = document.getElementById('bill-items-list');
+      if (!hasItems) {
+        list.innerHTML = `<div class="bill-empty"><div>Chưa có món nào trong hóa đơn</div><button class="btn btn-primary btn-sm" onclick="switchPosLeft('menu')">+ Chọn món ngay</button></div>`;
+        document.getElementById('bill-discount-val').value = 0;
+        document.getElementById('bill-subtotal').textContent = '0đ';
+        document.getElementById('bill-discount-amt').textContent = '0đ';
+        document.getElementById('bill-total').textContent = '0đ';
+        return;
+      }
+      document.getElementById('bill-discount-val').value = ord.discountVal || 0;
+      document.getElementById('bill-discount-type').value = ord.discountType || 'percent';
+      list.innerHTML = ord.items.map((it, idx) => `
+        <div class="bill-row">
+          <div class="bill-row-top">
+            <div class="bill-item-name">${it.itemName}</div>
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="changeBillQty(${idx},-1)">−</button>
+              <span class="qty-val">${it.qty}</span>
+              <button class="qty-btn" onclick="changeBillQty(${idx},1)">+</button>
+            </div>
+            <div style="min-width:72px; text-align:right; font-weight:600;">${fmtMoney(it.price * it.qty)}</div>
+          </div>
+          <input class="bill-note-input" placeholder="+ Ghi chú (ít đá, không hành...)" value="${it.note || ''}" onchange="updateBillNote(${idx}, this.value)" />
+        </div>`).join('');
+      const { sub, disc, total } = calcOrderTotals(ord);
+      document.getElementById('bill-subtotal').textContent = fmtMoney(sub);
+      document.getElementById('bill-discount-amt').textContent = disc > 0 ? '-' + fmtMoney(disc) : '0đ';
+      document.getElementById('bill-total').textContent = fmtMoney(total);
+    }
+
+    function changeBillQty(idx, d) {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) return;
+      ord.items[idx].qty += d;
+      if (ord.items[idx].qty <= 0) ord.items.splice(idx, 1);
+      if (!ord.items.length) state.orders = state.orders.filter(o => o._id !== ord._id);
+      saveState(); renderAll();
+    }
+    function updateBillNote(idx, val) {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (ord) { ord.items[idx].note = val.trim(); saveState(); }
+    }
+    function updateBillDiscount() {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) return;
+      ord.discountVal = Math.max(0, Number(document.getElementById('bill-discount-val').value) || 0);
+      ord.discountType = document.getElementById('bill-discount-type').value;
+      saveState(); renderBill(); renderPosLeft();
+    }
+    async function sendToKitchen() {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) return;
+      ord.status = 'pending'; saveState(); playBell();
+      showToast(`Đã báo bếp cho ${ord.tableId}!`, 'success');
+      try { await apiRequest('/api/orders', 'POST', ord); } catch (e) {}
+      renderAll();
+    }
+    function openTransferModal() {
+      const empty = state.tables.filter(t => !getActiveOrderForTable(t.id));
+      if (!empty.length) return showToast('Không còn bàn trống để chuyển!', 'error');
+      document.getElementById('transfer-target').innerHTML = empty.map(t => `<option value="${t.id}">${t.id} (${t.area})</option>`).join('');
+      openModal('modal-transfer');
+    }
+    function confirmTransfer() {
+      const target = document.getElementById('transfer-target').value;
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (ord && target) { ord.tableId = target; ui.selectedTable = target; saveState(); closeModal('modal-transfer'); showToast(`Đã chuyển sang ${target}`, 'success'); renderAll(); }
+    }
+    function openReceiptModal() {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) return;
+      const { sub, disc, total } = calcOrderTotals(ord);
+      document.getElementById('receipt-modal-title').textContent = 'Phiếu in nhiệt K80';
+      document.getElementById('print-area').innerHTML = `
+        <div style="text-align:center; font-weight:700; font-size:15px;">${state.settings.storeName}</div>
+        <div style="text-align:center; font-size:11px;">PHIẾU TẠM TÍNH / HÓA ĐƠN</div><hr/>
+        <div class="receipt-row"><span>Bàn: <strong>${ord.tableId}</strong></span><span>#${ord._id}</span></div>
+        <div class="receipt-row"><span>Giờ:</span><span>${new Date().toLocaleString('vi-VN')}</span></div><hr/>
+        ${ord.items.map(i => `<div class="receipt-row"><span>${i.itemName} x${i.qty}</span><span>${fmtMoney(i.price * i.qty)}</span></div>`).join('')}<hr/>
+        <div class="receipt-row"><span>Tạm tính:</span><span>${fmtMoney(sub)}</span></div>
+        ${disc > 0 ? `<div class="receipt-row"><span>Giảm giá:</span><span>-${fmtMoney(disc)}</span></div>` : ''}
+        <div class="receipt-row" style="font-weight:700; font-size:14px;"><span>TỔNG CỘNG:</span><span>${fmtMoney(total)}</span></div><hr/>
+        <div style="text-align:center; font-size:11px;">Cảm ơn quý khách & Hẹn gặp lại!</div>`;
+      openModal('modal-receipt');
+    }
+    function openPaymentModal() {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) return;
+      const { total } = calcOrderTotals(ord);
+      document.getElementById('pay-table-name').textContent = ord.tableId;
+      document.getElementById('pay-amount-display').textContent = fmtMoney(total);
+      document.getElementById('pay-cash-given').value = total;
+      const quickVals = [total, Math.ceil(total / 50000) * 50000, 100000, 200000, 500000].filter((v, i, a) => v >= total && a.indexOf(v) === i);
+      document.getElementById('quick-cash-pills').innerHTML = quickVals.map(v => `<button class="pill" onclick="document.getElementById('pay-cash-given').value=${v};calcChange()">${fmtMoney(v)}</button>`).join('');
+      const s = state.settings;
+      const qrUrl = `https://img.vietqr.io/image/${s.bankId}-${s.bankAcc}-compact2.png?amount=${total}&addInfo=${encodeURIComponent('Thanh toan ' + ord.tableId + ' ' + ord._id)}&accountName=${encodeURIComponent(s.bankOwner)}`;
+      document.getElementById('vietqr-img').src = qrUrl;
+      document.getElementById('vietqr-info').innerHTML = `<strong>${s.bankId}</strong> • STK: <strong>${s.bankAcc}</strong><br/>Chủ TK: ${s.bankOwner}`;
+      switchPayMethod('cash'); calcChange(); openModal('modal-payment');
+    }
+    function switchPayMethod(m) {
+      ui.payMethod = m;
+      document.getElementById('pay-tab-cash').classList.toggle('active', m === 'cash');
+      document.getElementById('pay-tab-qr').classList.toggle('active', m === 'qr');
+      document.getElementById('pay-cash-box').style.display = m === 'cash' ? 'block' : 'none';
+      document.getElementById('pay-qr-box').style.display = m === 'qr' ? 'block' : 'none';
+    }
+    function calcChange() {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) return;
+      const diff = (Number(document.getElementById('pay-cash-given').value) || 0) - calcOrderTotals(ord).total;
+      const el = document.getElementById('pay-change-display');
+      el.textContent = diff >= 0 ? fmtMoney(diff) : 'Thiếu ' + fmtMoney(Math.abs(diff));
+      el.style.color = diff >= 0 ? 'var(--success)' : 'var(--danger)';
+    }
+    async function confirmPayment() {
+      const ord = getActiveOrderForTable(ui.selectedTable);
+      if (!ord) return;
+      ord.paid = true; ord.status = 'done'; ord.paymentMethod = ui.payMethod; ord.paidAt = Date.now();
+      saveState(); closeModal('modal-payment'); showToast(`Thanh toán thành công ${ord.tableId}!`, 'success');
+      try { await apiRequest(`/api/orders/${ord._id}`, 'PUT', ord); } catch (e) {}
+      renderAll();
+    }
+
+    /* ==========================================================================
+       6. MODULE 2: MÀN HÌNH BẾP (KDS)
+       ========================================================================== */
+    function setKdsFilter(f, btn) {
+      ui.kdsFilter = f;
+      document.querySelectorAll('#kds-filter-pills .pill').forEach(p => p.classList.toggle('active', p === btn));
+      renderKds();
+    }
+    function toggleSound() {
+      ui.soundOn = !ui.soundOn;
+      document.getElementById('btn-sound-toggle').textContent = ui.soundOn ? '🔔 Chuông: BẬT' : '🔕 Chuông: TẮT';
+      if (ui.soundOn) playBell();
+    }
+    function renderKds() {
+      const grid = document.getElementById('kds-grid');
+      const orders = state.orders.filter(o => !o.isDeleted && (ui.kdsFilter === 'active' ? (!o.paid && o.status !== 'done') : o.status === 'done'));
+      if (!orders.length) { grid.innerHTML = `<div class="card" style="grid-column:1/-1; padding:36px; text-align:center; color:var(--text-muted);">Không có đơn hàng nào.</div>`; return; }
+      grid.innerHTML = orders.map(o => {
+        const mins = (Date.now() - o.createdAt) / 60000;
+        const timerCls = mins >= 10 ? 'danger' : (mins >= 5 ? 'warn' : '');
+        const nextBtn = o.status === 'pending'
+          ? `<button class="btn btn-warning btn-sm" style="flex:1" onclick="updateKdsStatus('${o._id}','cooking')">🔥 Đang làm</button>`
+          : (o.status === 'cooking'
+            ? `<button class="btn btn-success btn-sm" style="flex:1" onclick="updateKdsStatus('${o._id}','done')">✓ Hoàn thành</button>`
+            : `<span class="badge badge-green" style="flex:1; justify-content:center;">Đã xong</span>`);
+        return `<div class="kds-card ${o.status} ${mins >= 10 && o.status !== 'done' ? 'overdue' : ''}">
+          <div class="kds-head">
+            <div><div style="font-weight:700; font-size:16px;">${o.tableId}</div><div style="font-size:11.5px; color:var(--text-muted);">${o._id}</div></div>
+            <div class="kds-timer ${timerCls}" data-kds-start="${o.createdAt}" data-done="${o.status === 'done'}">${fmtDuration(Date.now() - o.createdAt)}</div>
+          </div>
+          <div class="kds-body">${o.items.map(i => `<div class="kds-item"><div><strong>${i.itemName}</strong>${i.note ? `<div class="kds-note">Ghi chú: ${i.note}</div>` : ''}</div><strong style="color:var(--primary);">x${i.qty}</strong></div>`).join('')}</div>
+          <div class="kds-foot">${nextBtn}<button class="btn btn-outline btn-sm" style="color:var(--danger);" title="Xóa mềm" onclick="softDeleteOrder('${o._id}')">🗑️</button></div>
+        </div>`;
+      }).join('');
+    }
+    async function updateKdsStatus(id, status) {
+      const ord = state.orders.find(o => o._id === id);
+      if (!ord) return;
+      ord.status = status; saveState(); renderAll();
+      try { await apiRequest(`/api/orders/${id}`, 'PUT', { status }); } catch (e) {}
+    }
+    async function softDeleteOrder(id) {
+      const ord = state.orders.find(o => o._id === id);
+      if (!ord) return;
+      ord.isDeleted = true; saveState(); showToast(`Đã xóa mềm đơn ${ord._id}`, 'info'); renderAll();
+      try { await apiRequest(`/api/orders/${id}`, 'DELETE'); } catch (e) {}
+    }
+
+    /* ==========================================================================
+       7. MODULE 3: THỰC ĐƠN & DANH MỤC (SẠCH SẼ, KHÔNG TRÙNG LẶP)
+       ========================================================================== */
+    function renderMenuTable() {
+      const allCats = ['Tất cả', ...state.categories];
+      document.getElementById('menu-cat-pills').innerHTML = allCats.map(c => {
+        const cnt = c === 'Tất cả' ? state.menu.length : state.menu.filter(m => m.category === c).length;
+        return `<button class="pill ${ui.menuCatFilter === c ? 'active' : ''}" onclick="ui.menuCatFilter='${c}';renderMenuTable()">${c} (${cnt})</button>`;
+      }).join('');
+
+      const q = (document.getElementById('menu-search').value || '').toLowerCase().trim();
+      const filtered = state.menu.filter(m => (ui.menuCatFilter === 'Tất cả' || m.category === ui.menuCatFilter) && m.itemName.toLowerCase().includes(q));
+      const tbody = document.getElementById('menu-table-body');
+      tbody.innerHTML = filtered.length ? filtered.map(m => `
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <img class="thumb" src="${m.imageUrl}" alt="${m.itemName}" title="Bấm để đổi ảnh" onclick="openQuickPhotoModal('${m._id}')" />
+              <button class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:11.5px;" onclick="openQuickPhotoModal('${m._id}')">📷 Đổi ảnh</button>
+            </div>
+          </td>
+          <td style="font-weight:600;">${m.itemName}</td>
+          <td><span class="badge badge-blue">${m.category}</span></td>
+          <td style="font-weight:700; color:var(--primary);">${fmtMoney(m.price)}</td>
+          <td>
+            <label class="switch"><input type="checkbox" ${m.available ? 'checked' : ''} onchange="toggleMenuAvail('${m._id}', this.checked)" /><span class="slider"></span></label>
+            <span style="font-size:12px; margin-left:6px; color:${m.available ? 'var(--success)' : 'var(--danger)'};">${m.available ? 'Còn món' : 'Hết món'}</span>
+          </td>
+          <td style="text-align:right;">
+            <button class="btn btn-outline btn-sm" onclick="openMenuModal('${m._id}')">Sửa</button>
+            <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteMenuItem('${m._id}')">Xóa</button>
+          </td>
+        </tr>`).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Không có món ăn nào.</td></tr>`;
+    }
+
+    function populateCategorySelect(selected = '') {
+      const sel = document.getElementById('m-cat');
+      sel.innerHTML = state.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (selected && state.categories.includes(selected)) sel.value = selected;
+    }
+
+    function openMenuModal(id = '') {
+      activePhotoModalPrefix = 'm';
+      document.getElementById('quick-cat-box').style.display = 'none';
+      const item = state.menu.find(m => m._id === id);
+      document.getElementById('modal-menu-title').textContent = item ? 'Chỉnh sửa món ăn' : 'Thêm món mới';
+      document.getElementById('m-id').value = item ? item._id : '';
+      document.getElementById('m-name').value = item ? item.itemName : '';
+      document.getElementById('m-price').value = item ? item.price : '';
+      populateCategorySelect(item ? item.category : state.categories[0]);
+      document.getElementById('m-url-input').value = item && !item.imageUrl.startsWith('data:') ? item.imageUrl : '';
+      setDraftPreview('m', item && item.imageUrl ? item.imageUrl : makeFoodSvg('🍽️', '#e0e7ff', '#6366f1'), '');
+      renderQuickIcons('m-quick-icons', 'm');
+      openModal('modal-menu');
+    }
+
+    async function saveMenuItem() {
+      const id = document.getElementById('m-id').value;
+      const itemName = document.getElementById('m-name').value.trim();
+      const price = Number(document.getElementById('m-price').value);
+      const category = document.getElementById('m-cat').value;
+      if (!itemName || !price) return showToast('Vui lòng nhập tên món và giá bán!', 'error');
+      const imageUrl = draftImageUrl || makeFoodSvg('🍽️', '#e0e7ff', '#6366f1');
+
+      if (id) {
+        const idx = state.menu.findIndex(m => m._id === id);
+        if (idx > -1) state.menu[idx] = { ...state.menu[idx], itemName, price, category, imageUrl, image: imageUrl };
+        if (!saveState()) return;
+        try { await apiRequest(`/api/menu/${id}`, 'PUT', state.menu[idx]); } catch (e) {}
+      } else {
+        const newItem = { _id: 'm' + Date.now(), itemName, price, category, imageUrl, image: imageUrl, available: true };
+        state.menu.unshift(newItem);
+        if (!saveState()) return;
+        try { await apiRequest('/api/menu', 'POST', newItem); } catch (e) {}
+      }
+      closeModal('modal-menu');
+      renderAll();
+      showToast('Đã lưu món ăn thành công!', 'success');
+    }
+
+    async function toggleMenuAvail(id, val) {
+      const m = state.menu.find(x => x._id === id);
+      if (!m) return;
+      m.available = val; saveState(); renderAll();
+      try { await apiRequest(`/api/menu/${id}`, 'PUT', { available: val }); } catch (e) {}
+    }
+
+    async function deleteMenuItem(id) {
+      state.menu = state.menu.filter(m => m._id !== id);
+      saveState(); showToast('Đã xóa món khỏi thực đơn', 'info'); renderAll();
+      try { await apiRequest(`/api/menu/${id}`, 'DELETE'); } catch (e) {}
+    }
+
+    function toggleQuickCat() {
+      const box = document.getElementById('quick-cat-box');
+      box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+      if (box.style.display === 'flex') document.getElementById('quick-cat-input').focus();
+    }
+    function saveQuickCat() {
+      const name = document.getElementById('quick-cat-input').value.trim();
+      if (!name) return showToast('Vui lòng nhập tên danh mục!', 'error');
+      if (!state.categories.includes(name)) { state.categories.push(name); saveState(); showToast(`Đã thêm danh mục "${name}"`, 'success'); }
+      populateCategorySelect(name);
+      document.getElementById('quick-cat-input').value = '';
+      document.getElementById('quick-cat-box').style.display = 'none';
+      renderAll();
+    }
+    function openCategoryModal(focusInput = false) {
+      renderCategoryManageList(); openModal('modal-categories');
+      if (focusInput) setTimeout(() => document.getElementById('new-cat-name').focus(), 100);
+    }
+    function renderCategoryManageList() {
+      document.getElementById('cat-manage-list').innerHTML = state.categories.map((c, idx) => `
+        <div class="cat-manage-row">
+          <input type="text" class="input" value="${c}" id="cat-edit-${idx}" style="padding:6px 10px; flex:1;" />
+          <span class="badge badge-gray">${state.menu.filter(m => m.category === c).length} món</span>
+          <button class="btn btn-outline btn-sm" onclick="renameCategory(${idx})">Lưu</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteCategory(${idx})">Xóa</button>
+        </div>`).join('');
+    }
+    function addCategory() {
+      const inp = document.getElementById('new-cat-name');
+      const name = inp.value.trim();
+      if (!name) return showToast('Vui lòng nhập tên danh mục!', 'error');
+      if (state.categories.some(c => c.toLowerCase() === name.toLowerCase())) return showToast('Danh mục đã tồn tại!', 'error');
+      state.categories.push(name); inp.value = ''; saveState(); renderCategoryManageList(); renderAll();
+      showToast(`Đã thêm danh mục "${name}"!`, 'success');
+    }
+    function renameCategory(idx) {
+      const oldName = state.categories[idx];
+      const newName = document.getElementById('cat-edit-' + idx).value.trim();
+      if (!newName || newName === oldName) return;
+      state.categories[idx] = newName;
+      state.menu.forEach(m => { if (m.category === oldName) m.category = newName; });
+      saveState(); renderCategoryManageList(); renderAll(); showToast(`Đã đổi tên thành "${newName}"`, 'success');
+    }
+    function deleteCategory(idx) {
+      if (state.categories.length <= 1) return showToast('Phải giữ lại ít nhất 1 danh mục!', 'error');
+      const removed = state.categories.splice(idx, 1)[0];
+      const fallback = state.categories[0];
+      state.menu.forEach(m => { if (m.category === removed) m.category = fallback; });
+      if (ui.menuCatFilter === removed) ui.menuCatFilter = 'Tất cả';
+      saveState(); renderCategoryManageList(); renderAll();
+      showToast(`Đã xóa "${removed}" (chuyển món về "${fallback}")`, 'info');
+    }
+
+    /* ==========================================================================
+       8. MODULE 4: QR BÀN & GIAO DIỆN KHÁCH
+       ========================================================================== */
+    function buildTableQrUrl(tableId) {
+      const isLocal = ['file:', 'about:', 'blob:'].includes(window.location.protocol);
+      const base = isLocal
+        ? (state.settings.publicFrontendUrl || 'https://qr-order-frontend-do2j.onrender.com').replace(/\/+$/, '')
+        : window.location.href.split('?')[0];
+      return `${base}?mode=customer&table=${encodeURIComponent(tableId)}&restaurantId=${encodeURIComponent(state.settings.restaurantId)}`;
+    }
+    function updatePublicUrlFromQrTab() {
+      const val = document.getElementById('qr-public-url-input').value.trim();
+      if (!val) return;
+      state.settings.publicFrontendUrl = val; saveState(); renderQrGrid();
+      showToast('Đã cập nhật đường dẫn mã QR!', 'success');
+    }
+    function renderQrGrid() {
+      document.getElementById('qr-public-url-input').value = state.settings.publicFrontendUrl;
+      document.getElementById('qr-grid').innerHTML = state.tables.map(t => {
+        const link = buildTableQrUrl(t.id);
+        const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(link)}`;
+        return `<div class="qr-card">
+          <div style="font-weight:700; font-size:15px;">${t.id} <span class="badge badge-gray">${t.area}</span></div>
+          <div class="qr-box"><img src="${qrImg}" alt="QR ${t.id}" /></div>
+          <div style="display:flex; gap:6px; width:100%;">
+            <button class="btn btn-primary btn-sm" style="flex:1" onclick="openCustomerPreview('${t.id}')">Mở thử</button>
+            <button class="btn btn-outline btn-sm" onclick="printQrStandee('${t.id}','${qrImg}')">🖨️ In thẻ</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function printQrStandee(tableId, qrImg) {
+      document.getElementById('receipt-modal-title').textContent = `Thẻ QR ${tableId}`;
+      document.getElementById('print-area').innerHTML = `
+        <div style="text-align:center; padding:8px 0;">
+          <div style="font-weight:700; font-size:16px; margin-bottom:4px;">${state.settings.storeName}</div>
+          <div style="font-size:13px; margin-bottom:10px;">QUÉT MÃ QR ĐỂ GỌI MÓN</div>
+          <img src="${qrImg}" style="width:180px; height:180px; margin:0 auto 10px;" />
+          <div style="font-weight:700; font-size:18px; border:2px solid #000; display:inline-block; padding:4px 16px;">${tableId}</div>
+        </div>`;
+      openModal('modal-receipt');
+    }
+
+    function openCustomerPreview(tableId) {
+      ui.custTable = tableId; ui.custCart = [];
+      document.getElementById('admin-shell').style.display = 'none';
+      document.getElementById('customer-shell').classList.add('active');
+      document.getElementById('cust-store-name').textContent = state.settings.storeName;
+      document.getElementById('cust-table-name').textContent = tableId;
+      renderCustomerMenu(); updateCustomerCartBar();
+    }
+    function exitCustomerPreview() {
+      document.getElementById('customer-shell').classList.remove('active');
+      document.getElementById('admin-shell').style.display = 'block';
+      renderAll();
+    }
+    function renderCustomerMenu() {
+      const cats = ['Tất cả', ...state.categories];
+      document.getElementById('cust-cat-pills').innerHTML = cats.map(c =>
+        `<button class="pill ${ui.custCat === c ? 'active' : ''}" onclick="ui.custCat='${c}';renderCustomerMenu()">${c}</button>`
+      ).join('');
+      const q = (document.getElementById('cust-search').value || '').toLowerCase().trim();
+      const items = state.menu.filter(m => m.available && (ui.custCat === 'Tất cả' || m.category === ui.custCat) && m.itemName.toLowerCase().includes(q));
+      document.getElementById('cust-menu-list').innerHTML = items.map(m => {
+        const inCart = ui.custCart.find(c => c.itemId === m._id);
+        return `<div class="cust-item">
+          <img src="${m.imageUrl}" alt="${m.itemName}" />
+          <div style="flex:1;"><div style="font-weight:600; font-size:15px;">${m.itemName}</div><div style="font-weight:700; color:var(--primary); margin-top:4px;">${fmtMoney(m.price)}</div></div>
+          <button class="btn btn-primary btn-sm" onclick="addCustCart('${m._id}')">${inCart ? `+ Thêm (${inCart.qty})` : '+ Chọn'}</button>
+        </div>`;
+      }).join('');
+    }
+    function addCustCart(itemId) {
+      const m = state.menu.find(x => x._id === itemId);
+      if (!m) return;
+      const ex = ui.custCart.find(c => c.itemId === itemId);
+      if (ex) ex.qty += 1; else ui.custCart.push({ itemId: m._id, itemName: m.itemName, price: m.price, qty: 1, note: '' });
+      renderCustomerMenu(); updateCustomerCartBar();
+    }
+    function updateCustomerCartBar() {
+      const cnt = ui.custCart.reduce((s, i) => s + i.qty, 0);
+      const tot = ui.custCart.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById('cust-cart-bar').style.display = cnt > 0 ? 'flex' : 'none';
+      document.getElementById('cust-cart-count').textContent = cnt;
+      document.getElementById('cust-cart-total').textContent = fmtMoney(tot);
+    }
+    function openCustomerCartModal() {
+      document.getElementById('cust-cart-items').innerHTML = ui.custCart.map((i, idx) => `
+        <div class="bill-row">
+          <div class="bill-row-top">
+            <strong style="flex:1;">${i.itemName}</strong>
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="changeCustQty(${idx},-1)">−</button>
+              <span class="qty-val">${i.qty}</span>
+              <button class="qty-btn" onclick="changeCustQty(${idx},1)">+</button>
+            </div>
+            <span style="min-width:70px; text-align:right; font-weight:600;">${fmtMoney(i.price * i.qty)}</span>
+          </div>
+          <input class="bill-note-input" placeholder="Ghi chú cho bếp..." value="${i.note}" onchange="ui.custCart[${idx}].note=this.value" />
+        </div>`).join('');
+      document.getElementById('cust-modal-total').textContent = fmtMoney(ui.custCart.reduce((s, i) => s + i.price * i.qty, 0));
+      openModal('modal-cust-cart');
+    }
+    function changeCustQty(idx, d) {
+      ui.custCart[idx].qty += d;
+      if (ui.custCart[idx].qty <= 0) ui.custCart.splice(idx, 1);
+      if (!ui.custCart.length) closeModal('modal-cust-cart'); else openCustomerCartModal();
+      renderCustomerMenu(); updateCustomerCartBar();
+    }
+    async function submitCustomerOrder() {
+      if (!ui.custCart.length) return;
+      let ord = getActiveOrderForTable(ui.custTable);
+      if (ord) {
+        ui.custCart.forEach(ci => {
+          const ex = ord.items.find(x => x.itemId === ci.itemId && x.note === ci.note);
+          if (ex) ex.qty += ci.qty; else ord.items.push({ ...ci });
+        });
+        ord.status = 'pending';
+      } else {
+        ord = { _id: 'QR-' + Math.floor(100 + Math.random() * 900), tableId: ui.custTable, status: 'pending', paid: false, isDeleted: false, createdAt: Date.now(), discountVal: 0, discountType: 'percent', items: ui.custCart.map(c => ({ ...c })) };
+        state.orders.unshift(ord);
+      }
+      saveState(); playBell(); ui.custCart = []; closeModal('modal-cust-cart');
+      renderCustomerMenu(); updateCustomerCartBar();
+      showToast(`🎉 Đã gửi gọi món từ ${ui.custTable} về Bếp & Thu ngân!`, 'success');
+      try { await apiRequest('/api/orders', 'POST', ord); } catch (e) {}
+    }
+
+    /* ==========================================================================
+       9. MODULE 5 & 6: BÁO CÁO & CÀI ĐẶT
+       ========================================================================== */
+    function switchHistoryTab(tab) {
+      ui.historyTab = tab;
+      document.getElementById('tab-hist-paid').classList.toggle('active', tab === 'paid');
+      document.getElementById('tab-hist-trash').classList.toggle('active', tab === 'trash');
+      renderDashboard();
+    }
+    function renderDashboard() {
+      const paid = state.orders.filter(o => o.paid && !o.isDeleted);
+      const rev = paid.reduce((s, o) => s + calcOrderTotals(o).total, 0);
+      const avg = paid.length ? Math.round(rev / paid.length) : 0;
+      const counts = {};
+      state.orders.filter(o => !o.isDeleted).forEach(o => o.items.forEach(i => counts[i.itemName] = (counts[i.itemName] || 0) + i.qty));
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+      document.getElementById('kpi-grid').innerHTML = `
+        <div class="card kpi-card"><div class="kpi-icon" style="background:var(--primary-light);">💰</div><div><div class="kpi-label">Doanh thu hôm nay</div><div class="kpi-val" style="color:var(--primary);">${fmtMoney(rev)}</div></div></div>
+        <div class="card kpi-card"><div class="kpi-icon" style="background:var(--success-bg);">🧾</div><div><div class="kpi-label">Đơn đã thanh toán</div><div class="kpi-val">${paid.length}</div></div></div>
+        <div class="card kpi-card"><div class="kpi-icon" style="background:var(--warning-bg);">📊</div><div><div class="kpi-label">Trung bình / đơn</div><div class="kpi-val">${fmtMoney(avg)}</div></div></div>
+        <div class="card kpi-card"><div class="kpi-icon" style="background:#f3e8ff;">🏆</div><div><div class="kpi-label">Món bán chạy nhất</div><div class="kpi-val" style="font-size:15px;">${top[0] ? top[0][0] : '—'}</div></div></div>`;
+
+      const slots = ['08h', '10h', '12h', '14h', '16h', '18h', '20h'];
+      const vals = [150000, 290000, 460000, 220000, 380000, 520000, Math.max(180000, rev)];
+      const maxV = Math.max(...vals, 1);
+      document.getElementById('hourly-chart').innerHTML = slots.map((l, i) => `<div class="bar-col"><div class="bar-val">${Math.round(vals[i]/1000)}k</div><div class="bar-fill" style="height:${Math.round(vals[i]/maxV*130)}px;"></div><div class="bar-lbl">${l}</div></div>`).join('');
+      document.getElementById('top-items-list').innerHTML = top.slice(0, 5).map(([n, q], i) => `<div style="display:flex; justify-content:space-between; padding-bottom:8px; border-bottom:1px dashed var(--border);"><div><span class="badge badge-blue" style="margin-right:6px;">#${i+1}</span><strong>${n}</strong></div><strong style="color:var(--primary);">${q} phần</strong></div>`).join('') || '<div style="color:var(--text-muted);">Chưa có dữ liệu</div>';
+
+      const rows = ui.historyTab === 'paid' ? paid : state.orders.filter(o => o.isDeleted);
+      document.getElementById('history-table-body').innerHTML = rows.length ? rows.map(o => `
+        <tr>
+          <td><strong>${o._id}</strong></td><td>${o.tableId}</td><td>${new Date(o.paidAt || o.createdAt).toLocaleString('vi-VN')}</td>
+          <td style="font-size:12.5px; color:var(--text-muted);">${o.items.map(i => `${i.itemName} (x${i.qty})`).join(', ')}</td>
+          <td style="font-weight:700; color:var(--primary);">${fmtMoney(calcOrderTotals(o).total)}</td>
+          <td style="text-align:right;">${ui.historyTab === 'trash' ? `<button class="btn btn-success btn-sm" onclick="restoreOrder('${o._id}')">Khôi phục</button>` : `<span class="badge badge-green">${o.paymentMethod === 'qr' ? 'Chuyển khoản' : 'Tiền mặt'}</span>`}</td>
+        </tr>`).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Không có dữ liệu.</td></tr>`;
+    }
+    function restoreOrder(id) {
+      const o = state.orders.find(x => x._id === id);
+      if (o) { o.isDeleted = false; saveState(); showToast(`Đã khôi phục đơn ${o._id}`, 'success'); renderAll(); }
+    }
+
+    function renderSettingsForm() {
+      const s = state.settings;
+      document.getElementById('set-store-name').value = s.storeName;
+      document.getElementById('set-restaurant-id').value = s.restaurantId;
+      document.getElementById('set-bank-id').value = s.bankId;
+      document.getElementById('set-bank-acc').value = s.bankAcc;
+      document.getElementById('set-bank-owner').value = s.bankOwner;
+      document.getElementById('set-data-mode').value = s.dataMode;
+      document.getElementById('set-frontend-url').value = s.publicFrontendUrl;
+      document.getElementById('set-api-url').value = s.apiUrl;
+    }
+    function saveSettings() {
+      state.settings = {
+        storeName: document.getElementById('set-store-name').value.trim() || 'KiotPOS F&B',
+        restaurantId: document.getElementById('set-restaurant-id').value.trim() || 'quan_thanh_hoa_01',
+        bankId: document.getElementById('set-bank-id').value,
+        bankAcc: document.getElementById('set-bank-acc').value.trim(),
+        bankOwner: document.getElementById('set-bank-owner').value.trim().toUpperCase(),
+        dataMode: document.getElementById('set-data-mode').value,
+        publicFrontendUrl: document.getElementById('set-frontend-url').value.trim() || 'https://qr-order-frontend-do2j.onrender.com',
+        apiUrl: document.getElementById('set-api-url').value.trim()
+      };
+      saveState(); showToast('Đã lưu cài đặt!', 'success');
+      if (state.settings.dataMode === 'api') syncFromBackend();
+      renderAll();
+    }
+    async function testServerConnection() {
+      const box = document.getElementById('server-status-box');
+      const url = document.getElementById('set-api-url').value.trim().replace(/\/+$/, '');
+      box.innerHTML = '⏳ Đang kiểm tra kết nối...';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        box.innerHTML = `✅ <strong>Kết nối thành công!</strong> Server hoạt động bình thường (HTTP ${res.status}).`;
+        box.style.background = 'var(--success-bg)'; box.style.color = '#065f46';
+      } catch (err) {
+        box.innerHTML = `❌ <strong>Lỗi kết nối:</strong> ${err.message}. Hãy kiểm tra Render / MongoDB Atlas.`;
+        box.style.background = 'var(--danger-bg)'; box.style.color = '#991b1b';
+      }
+    }
+    function resetDemoData() {
+      state = createInitialState(); saveState(); showToast('Đã đặt lại dữ liệu mẫu!', 'info'); renderAll();
+    }
+
+    /* ==========================================================================
+       10. KHỞI CHẠY & ĐỒNG HỒ REAL-TIME
+       ========================================================================== */
+    setInterval(() => {
+      document.querySelectorAll('.table-timer[data-start]').forEach(el => {
+        const st = Number(el.dataset.start); if (st) el.textContent = fmtDuration(Date.now() - st);
+      });
+      document.querySelectorAll('.kds-timer[data-kds-start]').forEach(el => {
+        if (el.dataset.done === 'true') return;
+        const diff = Date.now() - Number(el.dataset.kdsStart);
+        el.textContent = fmtDuration(diff);
+        el.className = 'kds-timer ' + (diff / 60000 >= 10 ? 'danger' : (diff / 60000 >= 5 ? 'warn' : ''));
+      });
+    }, 1000);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindDropZone('qp-drop-zone', 'qp');
+      bindDropZone('m-drop-zone', 'm');
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'customer') openCustomerPreview(params.get('table') || 'Bàn 1');
+      else renderAll();
+    });
+  </script>
+</body>
+</html>
